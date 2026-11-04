@@ -762,3 +762,133 @@
   ```
 
 > **Takeaway:** Choose declarations by scope and reassignment: `var` stays within its function, `let` and `const` stay within their block, and closures let functions retain access to enclosed state.
+
+## Episode 07 — The Basics Of Javascript Arrays
+
+- **Create an array with square brackets; its values keep their order, and indexes start at zero. An array can hold values of different types.**
+  ```js
+  const guesses = [5, 8, 9];
+  console.log(guesses[0]); // 5
+  console.log(guesses[2]); // 9
+
+  const guessDetails = [5, 'too low', false];
+  ```
+
+- **`new Array(5)` creates an array with a length of five and empty slots; `Array.of(5)` creates one element containing `5`. With multiple arguments, both use the arguments as array values.**
+  ```js
+  const empty = new Array();
+  const slots = new Array(5);
+
+  console.log(empty.length); // 0
+  console.log(slots.length); // 5
+  console.log(slots[0]);     // undefined when reading an empty slot
+  console.log(0 in slots);   // false: no value is stored at index 0
+  console.log(new Array(5, 8)); // [5, 8]
+  console.log(Array.of(5));     // [5]
+  console.log(Array.of(5, 8));  // [5, 8]
+  ```
+
+- **`Array.from()` creates an array from an iterable, a value that can provide items one at a time. A string is iterable, so its characters can become array elements.**
+  ```js
+  const letters = Array.from('hello');
+
+  console.log(letters); // ['h', 'e', 'l', 'l', 'o']
+  ```
+
+- **Use `push()` to add a value to the end of an array. A `const` array's contents can change, but its binding cannot be reassigned.**
+  ```js
+  const history = [];
+
+  history.push(5);
+  history.push(8);
+  console.log(history); // [5, 8]
+
+  // history = []; // TypeError: assignment to a constant.
+  ```
+
+- **`indexOf()` returns the first matching index, or `-1` if it finds no match. Check `!== -1` so a match at index `0` also counts as found.**
+  ```js
+  const history = [5, 8];
+
+  console.log(history.indexOf(5)); // 0
+  console.log(history.indexOf(9)); // -1
+
+  if (history.indexOf(5) !== -1) {
+      console.log('You already guessed that number.');
+  }
+  ```
+
+- **`join()` returns a string with the given separator between array elements; it does not change the array.**
+  ```js
+  const history = [5, 8, 9];
+  const formattedHistory = history.join(', ');
+
+  console.log(formattedHistory); // 5, 8, 9
+  console.log(history);          // [5, 8, 9]
+  ```
+
+- **Use `history.length` to count valid, unique guesses instead of counting loop iterations. In this game, cancelling the browser prompt is invalid input, so it asks again.**
+  ```js
+  // Before: simplified counter-based loop; other game checks are omitted.
+  const maxAttempts = 3;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const guess = Number(prompt('Enter a number between 1 and 10.'));
+
+      if (Number.isNaN(guess) || guess < 1 || guess > 10) {
+          continue;
+      }
+
+      console.log(`Accepted: ${guess}`);
+  }
+  // Invalid guesses still advance the counter.
+  ```
+  ```js
+  // After: browser example with a fixed secret for a repeatable game.
+  function playGame() {
+      const secretNumber = 8;
+      const maxAttempts = 3;
+      const history = [];
+      let guessed = false;
+
+      while (history.length < maxAttempts) {
+          const guess = Number(prompt('Enter a number between 1 and 10.'));
+
+          if (Number.isNaN(guess) || guess < 1 || guess > 10) {
+              console.log('Please enter a valid number from 1 through 10.');
+              continue;
+          }
+
+          if (history.indexOf(guess) !== -1) {
+              console.log('You already guessed that number.');
+              continue;
+          }
+
+          history.push(guess);
+
+          if (guess === secretNumber) {
+              guessed = true;
+              break;
+          }
+
+          console.log(guess < secretNumber ? 'Too low.' : 'Too high.');
+      }
+
+      console.log(guessed ? 'You guessed it!' : `The number was ${secretNumber}.`);
+      console.log(`Attempts: ${history.length}`);
+      console.log(`Guessed numbers: ${history.join(', ')}`);
+  }
+
+  playGame();
+
+  // Inputs: '5', '5', 'no', '8'
+  // Too low.
+  // You already guessed that number.
+  // Please enter a valid number from 1 through 10.
+  // You guessed it!
+  // Attempts: 2
+  // Guessed numbers: 5, 8
+  // The range check accepts decimals; cancelling returns null, which Number() converts to 0.
+  ```
+
+> **Takeaway:** An array can hold the game's guess history, helping you reject repeats, count attempts, and format the results.
