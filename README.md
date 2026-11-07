@@ -892,3 +892,141 @@
   ```
 
 > **Takeaway:** An array can hold the game's guess history, helping you reject repeats, count attempts, and format the results.
+
+## Episode 08 — Intro To Objects
+
+- **An object groups named values called properties; create an empty one with object literal notation (`{}`). `new Object()` also works, but literals are the usual choice.**
+  ```js
+  const person = {};
+  const anotherPerson = new Object();
+  ```
+
+- **Add or update properties by assignment, using either dot notation or brackets with a property name. Both forms access the same properties; brackets also let you use a variable as the name.**
+  ```js
+  const person = {};
+  person.firstName = 'John';
+  person['lastName'] = 'Doe';
+
+  console.log(person['firstName']); // John
+  console.log(person.lastName);    // Doe
+
+  const property = 'firstName';
+  console.log(person[property]);   // John
+  ```
+
+- **Define known properties inside the literal with `name: value`, separating entries with commas. This groups named data much like a PHP associative array, which uses `=>` instead.**
+  ```js
+  const person = {
+      firstName: 'John',
+      lastName: 'Doe'
+  };
+
+  console.log(person.firstName); // John
+  ```
+  ```php
+  $person = [
+      'firstName' => 'John',
+      'lastName' => 'Doe'
+  ];
+
+  echo $person['firstName']; // John
+  ```
+
+- **A function stored in an object's property can be called as a method; add `()` to execute it. Assigning a function to a property is an assignment statement, so keep the ending semicolon.**
+  ```js
+  const person = { firstName: 'John', lastName: 'Doe' };
+
+  person.getFullName = function () {
+      return this.firstName + ' ' + this.lastName;
+  };
+
+  console.log(person.getFullName()); // John Doe
+  ```
+
+- **Inside an object literal, method shorthand removes the `: function` from a method definition. In a call such as `person.getFullName()`, `this` refers to `person`; its value depends on how the function is called.**
+  ```js
+  // Before: function-valued property.
+  const person = {
+      firstName: 'John',
+      lastName: 'Doe',
+      getFullName: function () {
+          return this.firstName + ' ' + this.lastName;
+      }
+  };
+  ```
+  ```js
+  // After: alternative definition with method shorthand.
+  const person = {
+      firstName: 'John',
+      lastName: 'Doe',
+      getFullName() {
+          return this.firstName + ' ' + this.lastName;
+      }
+  };
+
+  console.log(person.getFullName()); // John Doe
+  ```
+
+- **JavaScript object literals and JSON are different: JSON is a text data format with double-quoted property names and no functions. Quotes are optional for ordinary property names in JavaScript literals, but required for names such as `'first-name'`.**
+  ```js
+  const person = { firstName: 'John', 'last-name': 'Doe' };
+  console.log(person['last-name']); // Doe
+  ```
+  ```json
+  { "firstName": "John", "last-name": "Doe" }
+  ```
+
+- **Return an object from the game's IIFE to expose related operations as `game.play()` and `game.reset()`. Both methods retain access to the same private state through closures.**
+  ```js
+  // Before: structural excerpt; the existing game loop is omitted.
+  const playGame = (function () {
+      const secretNumber = Math.floor(Math.random() * 10) + 1;
+      const maxAttempts = 3;
+      const history = [];
+
+      return function () {
+          // Existing game loop uses secretNumber, maxAttempts, and history.
+      };
+  })();
+
+  playGame();
+  ```
+  ```js
+  // After: structural excerpt; move the existing game loop into play().
+  const game = (function () {
+      let secretNumber = Math.floor(Math.random() * 10) + 1;
+      const maxAttempts = 3;
+      const history = [];
+
+      return {
+          play() {
+              // Existing game loop omitted: validate input, reject repeats,
+              // push valid guesses, check the secret, and report the result.
+              // It can still access secretNumber, maxAttempts, and history.
+          },
+          reset() {
+              secretNumber = Math.floor(Math.random() * 10) + 1;
+              history.length = 0;
+          }
+      };
+  })();
+
+  // Calls to use once the existing loop has been moved into play():
+  game.play();
+  game.reset();
+  game.play();
+  ```
+
+- **Reset the secret with reassignment and clear the existing history array by setting `length` to zero. The secret needs `let`, while the array can stay `const` because changing its contents does not reassign its binding; a new random draw may repeat the previous secret.**
+  ```js
+  let secretNumber = 8;
+  const history = [5, 8];
+
+  secretNumber = Math.floor(Math.random() * 10) + 1;
+  history.length = 0;
+
+  console.log(history);        // []
+  console.log(history.length); // 0: the next game has no used attempts.
+  ```
+
+> **Takeaway:** Objects group data and methods behind one name; returning an object from a closure lets the game expose play and reset operations while keeping its state private.
