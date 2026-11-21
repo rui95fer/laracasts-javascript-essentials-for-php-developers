@@ -1113,3 +1113,60 @@
   ```
 
 > **Takeaway:** An options object names related settings at the call site and lets callers supply just the settings they want to change.
+
+## Episode 10 — Destructuring Objects
+
+- **Replace manual property checks with the null coalescing operator `??` to give each option a fallback. It uses the right-hand value when the property is `null` or `undefined`.**
+  ```js
+  const options = { maxAttempts: null };
+  const minRange = options.minRange ?? 1;
+  const maxRange = options.maxRange ?? 10;
+  const maxAttempts = options.maxAttempts ?? 3;
+
+  console.log(minRange, maxRange, maxAttempts); // 1 10 3
+  ```
+
+- **Object destructuring creates local variables from properties with matching names. A missing property gives its variable the value `undefined`.**
+  ```js
+  const options = { minRange: 20, maxRange: 40 };
+  const { minRange, maxRange, maxAttempts } = options;
+
+  console.log(minRange, maxRange, maxAttempts); // 20 40 undefined
+  ```
+
+- **Add `= value` after a property name to set its default. Destructuring uses the default for missing or `undefined` properties and keeps an explicit `null`.**
+  ```js
+  const options = { minRange: undefined, maxAttempts: null };
+  const { minRange = 1, maxRange = 10, maxAttempts = 3 } = options;
+
+  console.log(minRange, maxRange, maxAttempts); // 1 10 null
+  ```
+
+- **Destructure directly in the method signature to unpack the options as the method receives them. The outer `= {}` supplies an empty object when the caller omits the argument. Destructure in the body when you want to declare the values with `const`.**
+  ```js
+  // Before: destructure inside play(). The game loop is omitted.
+  const game = {
+      play(options = {}) {
+          const { minRange = 1, maxRange = 10, maxAttempts = 3 } = options;
+          console.log(minRange, maxRange, maxAttempts);
+      }
+  };
+
+  game.play(); // 1 10 3
+  game.play({ maxAttempts: 5 }); // 1 10 5
+  game.play({ minRange: 20, maxRange: 40 }); // 20 40 3
+  ```
+  ```js
+  // After: destructure in the signature. The game loop is omitted.
+  const game = {
+      play({ minRange = 1, maxRange = 10, maxAttempts = 3 } = {}) {
+          console.log(minRange, maxRange, maxAttempts);
+      }
+  };
+
+  game.play(); // 1 10 3
+  game.play({ maxAttempts: 5 }); // 1 10 5
+  game.play({ minRange: 20, maxRange: 40 }); // 20 40 3
+  ```
+
+> **Takeaway:** Keep named settings at the call site and give each a default where you destructure it, in the method signature or in the body.
