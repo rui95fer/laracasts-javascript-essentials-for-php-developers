@@ -1030,3 +1030,86 @@
   ```
 
 > **Takeaway:** Objects group data and methods behind one name; returning an object from a closure lets the game expose play and reset operations while keeping its state private.
+
+## Episode 09 — Using Objects As Parameters
+
+- **Create the secret number and guess history inside `play()` so every call draws a secret and starts with an empty history.**
+  ```js
+  // Before: calls to the game from Episode 08.
+  game.play();
+  game.reset();
+  game.play();
+  ```
+  ```js
+  // After: setup for each round. The game loop is omitted.
+  const game = {
+      play() {
+          const secretNumber = Math.floor(Math.random() * 10) + 1;
+          const maxAttempts = 3;
+          const history = [];
+
+          // The game loop uses secretNumber, maxAttempts, and history.
+      }
+  };
+
+  game.play();
+  game.play();
+  ```
+
+- **Use the same minimum and maximum for the secret and the guess check. The `+ 1` counts both endpoints, so the range from 20 to 40 contains 21 possible secrets.**
+  ```js
+  const minRange = 20;
+  const maxRange = 40;
+  const secretNumber = Math.floor(Math.random() * (maxRange - minRange + 1)) + minRange;
+
+  const guess = 41;
+  if (guess < minRange || guess > maxRange) {
+      console.log(`Enter a number from ${minRange} to ${maxRange}.`);
+  }
+  // Enter a number from 20 to 40.
+  ```
+
+- **Group related settings in an options object so callers can see what each value controls. You can pass the object directly or build it before calling `play()`.**
+  ```js
+  // Before: arguments are identified by their position.
+  game.play(20, 40, 10);
+  ```
+  ```js
+  // After: property names identify each setting.
+  game.play({ minRange: 20, maxRange: 40, maxAttempts: 10 });
+
+  const options = { minRange: 20, maxRange: 40, maxAttempts: 10 };
+  game.play(options);
+  ```
+
+- **Use `options = {}` so callers can omit the argument, then give each missing property its own default. Each default applies independently, so supply both bounds if one custom bound would make the range invalid.**
+  ```js
+  // Options setup for play(). The game loop is omitted.
+  const game = {
+      play(options = {}) {
+          if (typeof options.minRange === 'undefined') {
+              options.minRange = 1;
+          }
+          if (typeof options.maxRange === 'undefined') {
+              options.maxRange = 10;
+          }
+          if (typeof options.maxAttempts === 'undefined') {
+              options.maxAttempts = 3;
+          }
+
+          const minRange = options.minRange;
+          const maxRange = options.maxRange;
+          const maxAttempts = options.maxAttempts;
+
+          // The game uses these values for the secret, guess checks, and attempt limit.
+      }
+  };
+
+  game.play();                    // Range 1–10, 3 attempts.
+  game.play({ maxAttempts: 10 }); // Range 1–10, 10 attempts.
+
+  // Passing only { minRange: 20 } would leave maxRange at 10.
+  game.play({ minRange: 20, maxRange: 40 }); // Range 20–40, 3 attempts.
+  ```
+
+> **Takeaway:** An options object names related settings at the call site and lets callers supply just the settings they want to change.
