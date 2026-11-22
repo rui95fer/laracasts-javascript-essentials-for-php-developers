@@ -1170,3 +1170,87 @@
   ```
 
 > **Takeaway:** Keep named settings at the call site and give each a default where you destructure it, in the method signature or in the body.
+
+## Episode 11 — Factories And Classes
+
+- **A factory function creates and returns a new object each time you call it. Move the options from `play()` to `createGame()` so you can choose a difficulty once and reuse that game.**
+  ```js
+  // Before, pass options each time you play. The game loop is omitted.
+  const game = {
+      play({ minRange = 1, maxRange = 10, maxAttempts = 3 } = {}) {
+          console.log(minRange, maxRange, maxAttempts);
+      }
+  };
+
+  game.play({ maxAttempts: 10 }); // 1 10 10
+  ```
+  ```js
+  // After, pass options when you create the game. The game loop is omitted.
+  const createGame = function ({ minRange = 1, maxRange = 10, maxAttempts = 3 } = {}) {
+      return {
+          play() {
+              console.log(minRange, maxRange, maxAttempts);
+          }
+      };
+  };
+
+  const easyGame = createGame({ maxAttempts: 10 });
+  const hardGame = createGame({ maxRange: 100, maxAttempts: 10 });
+  const reallyHardGame = createGame({ maxRange: 100, maxAttempts: 5 });
+  ```
+
+- **A closure lets each returned `play()` method keep access to the options from its own `createGame()` call. Those options stay in the enclosing function’s scope, so the returned object only needs a `play` property.**
+  ```js
+  easyGame.play(); // 1 10 10
+  hardGame.play(); // 1 100 10
+  reallyHardGame.play(); // 1 100 5
+  createGame().play(); // 1 10 3
+  console.log(easyGame.maxAttempts); // undefined
+  ```
+
+- **In an object literal, use property shorthand when the property and the variable have the same name.**
+  ```js
+  const maxAttempts = 10;
+  const explicit = { maxAttempts: maxAttempts };
+  const shorthand = { maxAttempts };
+
+  console.log(explicit.maxAttempts, shorthand.maxAttempts); // 10 10
+  ```
+
+- **Use `new Game(options)` to create an instance and run its `constructor`. In the constructor and when you call `game.play()`, `this` refers to that game instance. Declare private fields with `#` in the class body and access them with `this.#fieldName` inside the class.**
+  ```js
+  // Class version. The game loop is omitted.
+  class Game {
+      #minRange;
+      #maxRange;
+      #maxAttempts;
+
+      constructor({ minRange = 1, maxRange = 10, maxAttempts = 3 } = {}) {
+          this.#minRange = minRange;
+          this.#maxRange = maxRange;
+          this.#maxAttempts = maxAttempts;
+      }
+
+      play() {
+          console.log(this.#minRange, this.#maxRange, this.#maxAttempts);
+      }
+  }
+
+  const easyClassGame = new Game({ maxAttempts: 10 });
+  const hardClassGame = new Game({ maxRange: 100, maxAttempts: 10 });
+  const reallyHardClassGame = new Game({ maxRange: 100, maxAttempts: 5 });
+
+  easyClassGame.play(); // 1 10 10
+  hardClassGame.play(); // 1 100 10
+  reallyHardClassGame.play(); // 1 100 5
+  new Game().play(); // 1 10 3
+  ```
+
+- **This factory creates a fresh `play` function on every call. The class defines `play` once on `Game.prototype`, where all its instances find the same method. Use `===` on the method references to check whether they point to the same function.**
+  ```js
+  console.log(easyGame.play === hardGame.play); // false
+  console.log(easyClassGame.play === hardClassGame.play); // true
+  console.log(easyClassGame.play === Game.prototype.play); // true
+  ```
+
+> **Takeaway:** A factory can keep settings private through a closure, while a class can keep settings in private fields and share methods across instances.
