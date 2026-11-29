@@ -1254,3 +1254,121 @@
   ```
 
 > **Takeaway:** A factory can keep settings private through a closure, while a class can keep settings in private fields and share methods across instances.
+
+## Episode 12 — Static Members And Property Accessors
+
+- **A `static` method belongs to the class. Call `Game.initRangeValues(...)` inside or outside `Game` to convert a value to a number and check its bounds.**
+  ```js
+  class Game {
+      static initRangeValues({ value, lowerBounds, upperBounds = 0 } = {}) {
+          const num = Number(value);
+
+          if (isNaN(num)) {
+              throw { message: 'Value must be numeric.' };
+          }
+          if (num < lowerBounds) {
+              throw { message: `Value cannot be less than ${lowerBounds}.` };
+          }
+          // An upper bound of 0 skips the upper-bound check.
+          if (upperBounds && num > upperBounds) {
+              throw { message: `Value cannot be greater than ${upperBounds}.` };
+          }
+
+          return num;
+      }
+  }
+
+  // The comparisons allow equality at either bound.
+  console.log(Game.initRangeValues({ value: '10', lowerBounds: 0, upperBounds: 10 })); // 10
+  ```
+
+- **Validate the range in the constructor so a new game starts with numeric bounds in order. Check `minRange` against `0` and `maxRange`, then use the validated minimum as the lower bound for `maxRange`.**
+  ```js
+  // Before, the constructor stores the options directly.
+  constructor({ minRange = 1, maxRange = 10, maxAttempts = 3 } = {}) {
+      this.#minRange = minRange;
+      this.#maxRange = maxRange;
+      this.#maxAttempts = maxAttempts;
+  }
+  ```
+  ```js
+  // After, add these members inside Game alongside the static method.
+  #minRange;
+  #maxRange;
+  #maxAttempts;
+
+  constructor({ minRange = 1, maxRange = 10, maxAttempts = 3 } = {}) {
+      this.#minRange = Game.initRangeValues({
+          value: minRange,
+          lowerBounds: 0,
+          upperBounds: maxRange
+      });
+      this.#maxRange = Game.initRangeValues({
+          value: maxRange,
+          lowerBounds: this.#minRange
+      });
+      this.#maxAttempts = maxAttempts;
+  }
+  ```
+
+- **A getter runs when you read a property, and a setter runs when you assign to it. Keep the backing fields private and reuse the validator in the range setters.**
+  ```js
+  // Add these accessors inside Game.
+  get minRange() {
+      return this.#minRange;
+  }
+
+  set minRange(value) {
+      this.#minRange = Game.initRangeValues({
+          value,
+          lowerBounds: 0,
+          upperBounds: this.#maxRange
+      });
+  }
+
+  get maxRange() {
+      return this.#maxRange;
+  }
+
+  set maxRange(value) {
+      this.#maxRange = Game.initRangeValues({ value, lowerBounds: this.#minRange });
+  }
+
+  get maxAttempts() {
+      return this.#maxAttempts;
+  }
+
+  set maxAttempts(value) {
+      this.#maxAttempts = value;
+  }
+  ```
+  ```js
+  const easyGame2 = new Game();
+  console.log(easyGame2.minRange, easyGame2.maxRange, easyGame2.maxAttempts); // 1 10 3
+
+  easyGame2.maxRange = 20;
+  easyGame2.minRange = '12';
+  easyGame2.maxAttempts = 5;
+  console.log(easyGame2.minRange, easyGame2.maxRange, easyGame2.maxAttempts); // 12 20 5
+  ```
+
+- **Object literals can also define comma-separated getters and setters. In `createGame()`, they read and update the factory’s local variables through a closure, so the same pattern works for `minRange`, `maxRange`, and `maxAttempts`.**
+  ```js
+  // Factory excerpt for minRange, using the Game validator above.
+  const createGame = function ({ minRange = 1, maxRange = 10 } = {}) {
+      return {
+          get minRange() {
+              return minRange;
+          },
+          set minRange(value) {
+              minRange = Game.initRangeValues({ value, lowerBounds: 0, upperBounds: maxRange });
+          }
+      };
+  };
+
+  const easyGame = createGame();
+  easyGame.minRange = '3';
+  console.log(easyGame.minRange, createGame().minRange); // 3 1
+  ```
+
+> **Takeaway:** A static method gives the game one place to validate settings, and accessors let callers read and update those settings with normal property syntax.
