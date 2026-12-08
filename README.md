@@ -1372,3 +1372,52 @@
   ```
 
 > **Takeaway:** A static method gives the game one place to validate settings, and accessors let callers read and update those settings with normal property syntax.
+
+## Episode 13 — Introducing the `this` Keyword
+
+- **In a call like `easyGame.checkGuess(5)`, `this` is `easyGame`. The public `secretNumber` property lets us set a predictable value for the examples.**
+  ```js
+  class Game {
+      secretNumber;
+
+      checkGuess(guess) {
+          if (guess === this.secretNumber) {
+              console.log('Congrats! You guessed the number.');
+              return true;
+          }
+
+          console.log(guess < this.secretNumber ? 'Too low.' : 'Too high.');
+          return false;
+      }
+  }
+
+  const easyGame = new Game();
+  easyGame.secretNumber = 5;
+
+  easyGame.checkGuess(7); // Logs 'Too high.' and returns false.
+  easyGame.checkGuess(5); // Logs 'Congrats! You guessed the number.' and returns true.
+  ```
+
+- **Reading a method without parentheses gives you a function you can store for later. Class methods run in strict mode, so calling the stored function on its own makes `this` `undefined`.**
+  ```js
+  const standaloneFunction = easyGame.checkGuess;
+
+  // standaloneFunction(5); // TypeError when it reads this.secretNumber.
+  ```
+
+- **Calling the same function as a method on another object makes `this` that object.**
+  ```js
+  const standaloneObject = { secretNumber: 7 };
+  standaloneObject.checkGuess = standaloneFunction;
+
+  standaloneObject.checkGuess(7); // Logs 'Congrats! You guessed the number.' and returns true.
+  ```
+
+- **`bind()` creates a new function with a fixed `this` for later calls and leaves the original method available.**
+  ```js
+  const easyGameCheckGuess = easyGame.checkGuess.bind(easyGame);
+
+  easyGameCheckGuess(5); // Logs 'Congrats! You guessed the number.' and returns true.
+  ```
+
+> **Takeaway:** For a regular method, look at how the function is called to find `this`. Use `bind()` to keep using a specific object when you call the function on its own.
