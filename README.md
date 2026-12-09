@@ -1421,3 +1421,57 @@
   ```
 
 > **Takeaway:** For a regular method, look at how the function is called to find `this`. Use `bind()` to keep using a specific object when you call the function on its own.
+
+## Episode 14 — Finding Elements
+
+- **The Document Object Model (DOM) is the browser’s representation of the page as a tree of objects. Start with `document` to find elements, such as the guessing game’s title and rules list.**
+  ```html
+  <h2 id="gameTitle">Game Title</h2>
+  <h3>Rules</h3>
+  <ul class="list-disc list-inside"></ul>
+  ```
+
+- **Use `document.getElementById()` when you know an element’s ID. Pass the ID without `#`, then assign to `innerHTML` to replace the content inside the heading.**
+  ```js
+  const gameTitleElement = document.getElementById('gameTitle');
+  gameTitleElement.innerHTML = 'Easy Game';
+  ```
+
+- **Run the lookup after the browser has read the element’s markup. An early lookup can return `null`, and trying to set `innerHTML` on `null` throws a `TypeError`.**
+  ```html
+  <script>
+      console.log(document.getElementById('gameTitle')); // null
+  </script>
+
+  <h2 id="gameTitle">Game Title</h2>
+
+  <script>
+      console.log(document.getElementById('gameTitle')); // The h2 element
+  </script>
+  ```
+
+- **Use `document.querySelector()` to get the first element that matches a CSS selector. `ul.list-disc.list-inside` matches a list with both classes, and a selector with no match returns `null`.**
+  ```js
+  // Use the Game class with property accessors from Episode 12.
+  const easyGame = new Game({ minRange: 1, maxRange: 10, maxAttempts: 5 });
+  const rulesListElement = document.querySelector('ul.list-disc.list-inside');
+
+  rulesListElement.innerHTML = `
+      <li>Min: ${easyGame.minRange}</li>
+      <li>Max: ${easyGame.maxRange}</li>
+      <li>Max attempts: ${easyGame.maxAttempts}</li>
+  `;
+  ```
+
+- **Use `document.querySelectorAll()` to get every match in page order as a `NodeList`, a collection you can loop over. A selector with no matches gives you an empty `NodeList`.**
+  ```js
+  const headingElements = document.querySelectorAll('h2, h3');
+
+  for (const heading of headingElements) {
+      console.log(heading.tagName); // H2, then H3
+  }
+
+  console.log(document.querySelectorAll('h4').length); // 0
+  ```
+
+> **Takeaway:** Use `getElementById()` for a known ID, `querySelector()` for the first CSS selector match, and `querySelectorAll()` for every match.
