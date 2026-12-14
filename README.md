@@ -1475,3 +1475,61 @@
   ```
 
 > **Takeaway:** Use `getElementById()` for a known ID, `querySelector()` for the first CSS selector match, and `querySelectorAll()` for every match.
+
+## Episode 15 — Creating Elements And Content
+
+Use the markup and `easyGame` settings from Episode 14. Start with an empty `<ul>` each time you try a list version.
+
+- **To build a list item with plain text, use `document.createElement()` for the `<li>` and `document.createTextNode()` for its text. A text node holds text in the DOM tree. Use `appendChild()` to put it inside the list item.**
+  ```js
+  // Previous version from Episode 14.
+  const rulesListElement = document.querySelector('ul.list-disc.list-inside');
+
+  rulesListElement.innerHTML = `
+      <li>Min: ${easyGame.minRange}</li>
+      <li>Max: ${easyGame.maxRange}</li>
+      <li>Max attempts: ${easyGame.maxAttempts}</li>
+  `;
+  ```
+  ```js
+  // Build and append the same three items as DOM nodes.
+  const rulesListElement = document.querySelector('ul.list-disc.list-inside');
+
+  function createLiElement(content) {
+      const element = document.createElement('li');
+      const textNode = document.createTextNode(content);
+      element.appendChild(textNode);
+      return element;
+  }
+
+  rulesListElement.appendChild(createLiElement(`Min: ${easyGame.minRange}`));
+  rulesListElement.appendChild(createLiElement(`Max: ${easyGame.maxRange}`));
+  rulesListElement.appendChild(createLiElement(`Max attempts: ${easyGame.maxAttempts}`));
+  ```
+
+- **Use `document.createDocumentFragment()` to collect several nodes outside the page. Appending the fragment to the list inserts all its children in one operation.**
+  ```js
+  // Replace the three direct list appends above with this version.
+  const fragment = document.createDocumentFragment();
+  fragment.appendChild(createLiElement(`Min: ${easyGame.minRange}`));
+  fragment.appendChild(createLiElement(`Max: ${easyGame.maxRange}`));
+  fragment.appendChild(createLiElement(`Max attempts: ${easyGame.maxAttempts}`));
+
+  rulesListElement.appendChild(fragment);
+  ```
+
+- **`appendChild()` adds content after any existing children. To replace the heading’s text, call `replaceChildren()` with no arguments to clear the heading before appending the new text node.**
+  ```js
+  const gameTitleElement = document.getElementById('gameTitle');
+  gameTitleElement.appendChild(document.createTextNode('Easy Game'));
+  console.log(gameTitleElement.textContent); // Game TitleEasy Game
+  ```
+  ```js
+  // Start again with the original heading text, 'Game Title'.
+  const gameTitleElement = document.getElementById('gameTitle');
+  gameTitleElement.replaceChildren();
+  gameTitleElement.appendChild(document.createTextNode('Easy Game'));
+  console.log(gameTitleElement.textContent); // Easy Game
+  ```
+
+> **Takeaway:** These DOM methods let you build and replace page content directly, work that UI libraries typically handle for you.
